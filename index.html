@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Feliz Cumpleaños, Arely! 🎀</title>
+  <style>
+    :root {
+      --bg-1: #ff9a9e;
+      --bg-2: #fad0c4;
+      --accent: #e84368;
+      --env-base: #f46b87;
+      --env-front: #ff7c98;
+      --env-flap: #e85675;
+      --text: #2d2d2d;
+      --card-bg: rgba(255, 255, 255, 0.94);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* ================= LIENZO DE CONFETI HELLO KITTY ================= */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ================= PANTALLA DEL SOBRE ================= */
+    #envelope-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.8rem;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #envelope-stage.fade-out {
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 320px;
+      height: 210px;
+      cursor: pointer;
+      perspective: 1000px;
+      transition: transform 0.3s ease;
+    }
+
+    .envelope-wrapper:hover {
+      transform: translateY(-6px);
+    }
+
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: var(--env-base);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+      z-index: 1;
+    }
+
+    .letter-preview {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 12px;
+      height: 180px;
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.2rem;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      z-index: 2;
+      transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s;
+    }
+
+    .letter-preview p {
+      font-size: 0.95rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 0.4rem;
+    }
+
+    .letter-lines {
+      margin-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .letter-lines span {
+      display: block;
+      height: 6px;
+      width: 75%;
+      background: #f0d6dc;
+      border-radius: 4px;
+    }
+
+    .letter-lines span:last-child {
+      width: 50%;
+    }
+
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      background: var(--env-front);
+      border-radius: 12px;
+      clip-path: polygon(0 0, 50% 54%, 100% 0, 100% 100%, 0 100%);
+      z-index: 3;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      inset: 0;
+      background: var(--env-flap);
+      border-radius: 12px;
+      clip-path: polygon(0 0, 100% 0, 50% 56%);
+      transform-origin: top center;
+      transition: transform 0.6s ease, z-index 0s linear 0.3s;
+      z-index: 4;
+    }
+
+    /* ===== SELLO DE HELLO KITTY ===== */
+    .seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 68px;
+      height: 68px;
+      background: #fff;
+      border: 3px solid #ffe0e9;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      padding: 6px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+      z-index: 5;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    .seal svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    .envelope-wrapper.open .seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.5);
+    }
+
+    .envelope-wrapper.open .letter-preview {
+      transform: translateY(-95px);
+    }
+
+    .hint {
+      color: #fff;
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: translateY(0); }
+      50% { opacity: 0.7; transform: translateY(-3px); }
+    }
+
+    /* ================= CONTENIDO DE LA CARTA ================= */
+    .container {
+      display: none;
+      max-width: 720px;
+      width: 100%;
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 2.5rem 2rem;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.14);
+      text-align: center;
+      opacity: 0;
+      transform: translateY(24px);
+    }
+
+    .container.visible {
+      display: block;
+      animation: revealCard 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes revealCard {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===== ESCENARIO DE HELLO KITTY BAILANDO ===== */
+    .kitty-dance-stage {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 1.5rem;
+      margin-bottom: 1.2rem;
+      position: relative;
+      height: 120px;
+    }
+
+    .dancing-kitty {
+      position: relative;
+      width: 92px;
+      height: 105px;
+      animation: kittyBounce 0.9s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    .dancing-kitty.delay {
+      animation-delay: 0.45s;
+    }
+
+    .dancing-kitty svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .kitty-head {
+      transform-origin: 60px 75px;
+      animation: headTilt 0.9s ease-in-out infinite;
+    }
+
+    .dancing-kitty.delay .kitty-head {
+      animation-delay: 0.45s;
+    }
+
+    .kitty-arm-left {
+      transform-origin: 40px 92px;
+      animation: waveLeft 0.45s ease-in-out infinite alternate;
+    }
+
+    .kitty-arm-right {
+      transform-origin: 80px 92px;
+      animation: waveRight 0.45s ease-in-out infinite alternate;
+    }
+
+    .kitty-shadow {
+      width: 56px;
+      height: 10px;
+      background: rgba(232, 67, 104, 0.18);
+      border-radius: 50%;
+      margin: -6px auto 0;
+      animation: shadowPulse 0.9s ease-in-out infinite;
+    }
+
+    .dancing-kitty.delay .kitty-shadow {
+      animation-delay: 0.45s;
+    }
+
+    .float-icon {
+      position: absolute;
+      font-size: 1.15rem;
+      opacity: 0;
+      pointer-events: none;
+      animation: floatUp 2.2s ease-in-out infinite;
+    }
+
+    .float-icon.f1 { left: 26%; bottom: 60px; animation-delay: 0s; }
+    .float-icon.f2 { left: 48%; bottom: 75px; animation-delay: 0.7s; }
+    .float-icon.f3 { right: 26%; bottom: 60px; animation-delay: 1.3s; }
+
+    @keyframes kittyBounce {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      25% { transform: translateY(-14px) rotate(-5deg) scale(0.96, 1.05); }
+      50% { transform: translateY(0) scale(1.04, 0.95); }
+      75% { transform: translateY(-14px) rotate(5deg) scale(0.96, 1.05); }
+    }
+
+    @keyframes headTilt {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    @keyframes waveLeft {
+      from { transform: rotate(18deg); }
+      to { transform: rotate(-32deg); }
+    }
+
+    @keyframes waveRight {
+      from { transform: rotate(-18deg); }
+      to { transform: rotate(32deg); }
+    }
+
+    @keyframes shadowPulse {
+      0%, 50%, 100% { transform: scale(1); opacity: 0.9; }
+      25%, 75% { transform: scale(0.75); opacity: 0.45; }
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(10px) scale(0.7); opacity: 0; }
+      30% { opacity: 1; }
+      100% { transform: translateY(-42px) scale(1.15); opacity: 0; }
+    }
+
+    h1 {
+      font-size: 2.3rem;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: #666;
+      margin-bottom: 1.8rem;
+    }
+
+    .message {
+      font-size: 1.08rem;
+      line-height: 1.8;
+      margin-bottom: 2rem;
+      text-align: left;
+      background: #fff;
+      padding: 1.6rem;
+      border-radius: 16px;
+      border-left: 5px solid var(--accent);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+    }
+
+    .fly-word {
+      display: inline-block;
+      opacity: 0;
+      transform: translate(36px, -14px) scale(1.15);
+      filter: blur(4px);
+      transition:
+        opacity 0.45s ease-out,
+        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.45s ease-out;
+      will-change: transform, opacity, filter;
+    }
+
+    .fly-word.in {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      filter: blur(0);
+    }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.85rem 1.5rem;
+      font-size: 0.96rem;
+      font-weight: 600;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      margin: 0.35rem;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 2px solid var(--accent);
+    }
+
+    /* ================= MODAL DEL CUPÓN PARA CAPTURA ================= */
+    .coupon-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 10, 18, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 1.2rem;
+      z-index: 5000;
+    }
+
+    .coupon-modal.open {
+      display: flex;
+      animation: fadeModal 0.35s ease forwards;
+    }
+
+    @keyframes fadeModal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .coupon-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      max-width: 460px;
+      width: 100%;
+    }
+
+    #coupon-img {
+      width: 100%;
+      height: auto;
+      border-radius: 20px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+      display: block;
+    }
+
+    .screenshot-tip {
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 500;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.16);
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+    }
+
+    .close-modal-btn {
+      background: #fff;
+      color: var(--accent);
+      border: none;
+      padding: 0.65rem 1.6rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+      transition: transform 0.2s ease;
+    }
+
+    .close-modal-btn:hover {
+      transform: scale(1.04);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LIENZO PARA EL CONFETI DE HELLO KITTY -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- ETAPA 1: EL SOBRE -->
+  <section id="envelope-stage">
+    <div class="envelope-wrapper" id="envelope" onclick="abrirCarta()" role="button" aria-label="Abrir carta de cumpleaños">
+      <div class="envelope-back"></div>
+      <div class="letter-preview">
+        <p>¡Para Arely! 🎀</p>
+        <div class="letter-lines">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+      <div class="envelope-front"></div>
+      <div class="envelope-flap"></div>
+
+      <!-- SELLO CON CARITA DE HELLO KITTY -->
+      <div class="seal" title="Abrir carta">
+        <svg viewBox="0 0 120 105" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M22 45 C14 14, 34 8, 48 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M98 45 C106 14, 86 8, 72 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+          <ellipse cx="60" cy="58" rx="44" ry="34" fill="#ffffff" stroke="#222" stroke-width="4"/>
+          <ellipse cx="42" cy="58" rx="4.2" ry="6" fill="#222"/>
+          <ellipse cx="78" cy="58" rx="4.2" ry="6" fill="#222"/>
+          <ellipse cx="60" cy="66" rx="5.5" ry="3.8" fill="#ffd43b" stroke="#222" stroke-width="2.5"/>
+          <line x1="8" y1="54" x2="26" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="6" y1="64" x2="25" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="10" y1="74" x2="27" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="112" y1="54" x2="94" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="114" y1="64" x2="95" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <line x1="110" y1="74" x2="93" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+          <g transform="translate(84, 29) rotate(22)">
+            <ellipse cx="-11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+            <ellipse cx="11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+            <circle cx="0" cy="0" r="6" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <p class="hint">Toca a Hello Kitty para abrir tu carta</p>
+  </section>
+
+  <!-- ETAPA 2: LA CARTA COMPLETA -->
+  <main class="container" id="card-content">
+
+    <!-- ANIMACIÓN DE HELLO KITTY BAILANDO -->
+    <div class="kitty-dance-stage" aria-hidden="true">
+      <span class="float-icon f1">🎵</span>
+      <span class="float-icon f2">💖</span>
+      <span class="float-icon f3">🎶</span>
+
+      <div class="dancing-kitty">
+        <svg viewBox="0 0 120 145" xmlns="http://www.w3.org/2000/svg">
+          <g class="kitty-arm-left">
+            <ellipse cx="30" cy="96" rx="13" ry="8" transform="rotate(-25 30 96)" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          </g>
+          <g class="kitty-arm-right">
+            <ellipse cx="90" cy="96" rx="13" ry="8" transform="rotate(25 90 96)" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          </g>
+          <ellipse cx="46" cy="128" rx="11" ry="7" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="74" cy="128" rx="11" ry="7" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          <path d="M40 84 L80 84 L88 124 C74 128, 46 128, 32 124 Z" fill="#ff5c8a" stroke="#222" stroke-width="3.5" stroke-linejoin="round"/>
+          <g class="kitty-head">
+            <path d="M24 44 C16 14, 36 8, 49 26 Z" fill="#fff" stroke="#222" stroke-width="3.8" stroke-linejoin="round"/>
+            <path d="M96 44 C104 14, 84 8, 71 26 Z" fill="#fff" stroke="#222" stroke-width="3.8" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="56" rx="42" ry="32" fill="#fff" stroke="#222" stroke-width="3.8"/>
+            <ellipse cx="43" cy="56" rx="4" ry="5.5" fill="#222"/>
+            <ellipse cx="77" cy="56" rx="4" ry="5.5" fill="#222"/>
+            <ellipse cx="60" cy="64" rx="5.2" ry="3.5" fill="#ffd43b" stroke="#222" stroke-width="2.2"/>
+            <line x1="10" y1="52" x2="27" y2="55" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="8" y1="62" x2="26" y2="62" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="12" y1="71" x2="28" y2="68" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="110" y1="52" x2="93" y2="55" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="112" y1="62" x2="94" y2="62" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="108" y1="71" x2="92" y2="68" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <g transform="translate(83, 28) rotate(22)">
+              <ellipse cx="-10" cy="0" rx="10" ry="8" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+              <ellipse cx="10" cy="0" rx="10" ry="8" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+              <circle cx="0" cy="0" r="5.5" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+            </g>
+          </g>
+        </svg>
+        <div class="kitty-shadow"></div>
+      </div>
+
+      <div class="dancing-kitty delay">
+        <svg viewBox="0 0 120 145" xmlns="http://www.w3.org/2000/svg">
+          <g class="kitty-arm-left">
+            <ellipse cx="30" cy="96" rx="13" ry="8" transform="rotate(-25 30 96)" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          </g>
+          <g class="kitty-arm-right">
+            <ellipse cx="90" cy="96" rx="13" ry="8" transform="rotate(25 90 96)" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          </g>
+          <ellipse cx="46" cy="128" rx="11" ry="7" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          <ellipse cx="74" cy="128" rx="11" ry="7" fill="#fff" stroke="#222" stroke-width="3.5"/>
+          <path d="M40 84 L80 84 L86 124 C74 128, 46 128, 34 124 Z" fill="#3b82f6" stroke="#222" stroke-width="3.5" stroke-linejoin="round"/>
+          <circle cx="48" cy="96" r="3" fill="#ffd43b"/>
+          <circle cx="72" cy="96" r="3" fill="#ffd43b"/>
+          <g class="kitty-head">
+            <path d="M24 44 C16 14, 36 8, 49 26 Z" fill="#fff" stroke="#222" stroke-width="3.8" stroke-linejoin="round"/>
+            <path d="M96 44 C104 14, 84 8, 71 26 Z" fill="#fff" stroke="#222" stroke-width="3.8" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="56" rx="42" ry="32" fill="#fff" stroke="#222" stroke-width="3.8"/>
+            <ellipse cx="43" cy="56" rx="4" ry="5.5" fill="#222"/>
+            <ellipse cx="77" cy="56" rx="4" ry="5.5" fill="#222"/>
+            <ellipse cx="60" cy="64" rx="5.2" ry="3.5" fill="#ffd43b" stroke="#222" stroke-width="2.2"/>
+            <line x1="10" y1="52" x2="27" y2="55" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="8" y1="62" x2="26" y2="62" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="12" y1="71" x2="28" y2="68" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="110" y1="52" x2="93" y2="55" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="112" y1="62" x2="94" y2="62" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="108" y1="71" x2="92" y2="68" stroke="#222" stroke-width="3.2" stroke-linecap="round"/>
+            <g transform="translate(83, 28) rotate(22)">
+              <ellipse cx="-10" cy="0" rx="10" ry="8" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+              <ellipse cx="10" cy="0" rx="10" ry="8" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+              <circle cx="0" cy="0" r="5.5" fill="#ff2e63" stroke="#222" stroke-width="2.8"/>
+            </g>
+          </g>
+        </svg>
+        <div class="kitty-shadow"></div>
+      </div>
+    </div>
+
+    <h1>¡Feliz Cumpleaños, Arely! 🎉</h1>
+    <p class="subtitle">Un pequeño espacio hecho especialmente para ti</p>
+
+    <section class="message" id="animated-message">
+      <p>
+        A pesar de que no tenemos mucho de conocernos, me gusta estar a tu lado, reír y platicar de tonterías, espero que vivas muchos años más (aunque tu no quieras) y que disfrutes cada momento con tu familia, amigos y esas personas que consideras especiales, Feliz Cumpleaños!
+      </p>
+    </section>
+
+    <div>
+      <button class="btn" onclick="lanzarConfeti()">Presiona para más Hello Kitty 🎀</button>
+      <button class="btn btn-outline" onclick="abrirCupon()">Regalo sorpresa 🎁</button>
+    </div>
+  </main>
+
+  <!-- MODAL CON LA IMAGEN DEL CUPÓN LISTA PARA CAPTURA DE PANTALLA -->
+  <div class="coupon-modal" id="coupon-modal" onclick="cerrarSiFondo(event)">
+    <div class="coupon-wrapper">
+      <img id="coupon-img" alt="Cupón de regalo para Arely válido por cualquier cosa y sin fecha de vencimiento" />
+      <p class="screenshot-tip">📸 Toma captura de pantalla para guardar tu cupón</p>
+      <button class="close-modal-btn" onclick="cerrarCupon()">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       MOTOR DE CONFETI 3D DOBLE CARA (HELLO KITTY)
+       ========================================================= */
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let animId = null;
+
+    function ajustarCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', ajustarCanvas);
+    ajustarCanvas();
+
+    const kittySvg = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 105">
+        <path d="M22 45 C14 14, 34 8, 48 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+        <path d="M98 45 C106 14, 86 8, 72 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+        <ellipse cx="60" cy="58" rx="44" ry="34" fill="#ffffff" stroke="#222" stroke-width="4"/>
+        <ellipse cx="42" cy="58" rx="4.2" ry="6" fill="#222"/>
+        <ellipse cx="78" cy="58" rx="4.2" ry="6" fill="#222"/>
+        <ellipse cx="60" cy="66" rx="5.5" ry="3.8" fill="#ffd43b" stroke="#222" stroke-width="2.5"/>
+        <line x1="8" y1="54" x2="26" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="6" y1="64" x2="25" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="10" y1="74" x2="27" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="112" y1="54" x2="94" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="114" y1="64" x2="95" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="110" y1="74" x2="93" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+        <g transform="translate(84, 29) rotate(22)">
+          <ellipse cx="-11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+          <ellipse cx="11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+          <circle cx="0" cy="0" r="6" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+        </g>
+      </svg>
+    `;
+
+    const kittyImg = new Image();
+    kittyImg.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(kittySvg);
+
+    function lanzarConfeti(cantidad = 55) {
+      const origenX = canvas.width / 2;
+      const origenY = canvas.height * 0.55;
+
+      for (let i = 0; i < cantidad; i++) {
+        const angulo = -Math.PI / 2 + (Math.random() - 0.5) * 1.6;
+        const velocidad = 7 + Math.random() * 11;
+
+        particles.push({
+          x: origenX + (Math.random() - 0.5) * 120,
+          y: origenY,
+          vx: Math.cos(angulo) * velocidad,
+          vy: Math.sin(angulo) * velocidad - 3,
+          size: 28 + Math.random() * 16,
+          rotation: Math.random() * Math.PI * 2,
+          rotationSpeed: (Math.random() - 0.5) * 0.1,
+          flipAngle: Math.random() * Math.PI * 2,
+          flipSpeed: 0.08 + Math.random() * 0.12,
+          sway: Math.random() * Math.PI * 2,
+          swaySpeed: 0.04 + Math.random() * 0.04,
+          gravity: 0.22 + Math.random() * 0.08,
+          drag: 0.985,
+          opacity: 1
+        });
+      }
+
+      if (!animId) {
+        animarConfeti();
+      }
+    }
+
+    function animarConfeti() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.sway += p.swaySpeed;
+        p.x += p.vx + Math.sin(p.sway) * 0.8;
+        p.y += p.vy;
+        p.rotation += p.rotationSpeed;
+        p.flipAngle += p.flipSpeed;
+
+        if (p.y > canvas.height * 0.82) {
+          p.opacity -= 0.025;
+        }
+
+        if (p.opacity <= 0 || p.y > canvas.height + 60) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.opacity);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+
+        const escalaX = Math.cos(p.flipAngle);
+        ctx.scale(escalaX, 1);
+
+        const w = p.size;
+        const h = p.size * 0.88;
+        ctx.drawImage(kittyImg, -w / 2, -h / 2, w, h);
+
+        ctx.restore();
+      }
+
+      if (particles.length > 0) {
+        animId = requestAnimationFrame(animarConfeti);
+      } else {
+        animId = null;
+      }
+    }
+
+    /* =========================================================
+       GENERADOR DE IMAGEN DEL CUPÓN (SIN DESCARGA)
+       ========================================================= */
+    function generarImagenCupon() {
+      const couponSvg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+          <defs>
+            <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fff0f5"/>
+              <stop offset="100%" stop-color="#ffe0ec"/>
+            </linearGradient>
+            <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#ff4b72"/>
+              <stop offset="100%" stop-color="#ff7597"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Fondo del boleto -->
+          <rect x="8" y="8" width="584" height="364" rx="26" fill="url(#bgGrad)" stroke="#ff4b72" stroke-width="5"/>
+          <!-- Borde punteado interno -->
+          <rect x="22" y="22" width="556" height="336" rx="18" fill="none" stroke="#ff8fa8" stroke-width="2.5" stroke-dasharray="9 7"/>
+
+          <!-- Muescas laterales tipo boleto -->
+          <circle cx="8" cy="190" r="18" fill="#462030"/>
+          <circle cx="592" cy="190" r="18" fill="#462030"/>
+
+          <!-- Cinta superior (ampliada para cubrir todo el texto) -->
+          <rect x="90" y="37" width="420" height="38" rx="19" fill="url(#ribbonGrad)"/>
+          <text x="300" y="61" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15.5" font-weight="800" fill="#ffffff" letter-spacing="1.5">
+            CUPÓN ESPECIAL DE CUMPLEAÑOS
+          </text>
+
+          <!-- Carita de Hello Kitty centrada -->
+          <g transform="translate(260, 88) scale(0.67)">
+            <path d="M22 45 C14 14, 34 8, 48 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M98 45 C106 14, 86 8, 72 26 Z" fill="#ffffff" stroke="#222" stroke-width="4" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="58" rx="44" ry="34" fill="#ffffff" stroke="#222" stroke-width="4"/>
+            <ellipse cx="42" cy="58" rx="4.2" ry="6" fill="#222"/>
+            <ellipse cx="78" cy="58" rx="4.2" ry="6" fill="#222"/>
+            <ellipse cx="60" cy="66" rx="5.5" ry="3.8" fill="#ffd43b" stroke="#222" stroke-width="2.5"/>
+            <line x1="8" y1="54" x2="26" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="6" y1="64" x2="25" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="10" y1="74" x2="27" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="112" y1="54" x2="94" y2="57" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="114" y1="64" x2="95" y2="64" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="110" y1="74" x2="93" y2="71" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+            <g transform="translate(84, 29) rotate(22)">
+              <ellipse cx="-11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+              <ellipse cx="11" cy="0" rx="11" ry="8.5" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+              <circle cx="0" cy="0" r="6" fill="#ff2e63" stroke="#222" stroke-width="3"/>
+            </g>
+          </g>
+
+          <!-- Texto principal -->
+          <text x="300" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="600" fill="#7a3b4e">
+            EXCLUSIVO PARA: ARELY
+          </text>
+
+          <text x="300" y="226" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="900" fill="#e84368">
+            VÁLIDO POR CUALQUIER COSA
+          </text>
+
+          <text x="300" y="256" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#555555">
+            Canjeable por lo que tú quieras, cuando tú quieras ✨
+          </text>
+
+          <!-- Línea divisoria -->
+          <line x1="70" y1="282" x2="530" y2="282" stroke="#ffb3c6" stroke-width="2" stroke-dasharray="6 6"/>
+
+          <!-- Vigencia (ampliada para dar aire a los bordes) -->
+          <rect x="95" y="297" width="410" height="38" rx="19" fill="#ffffff" stroke="#ff7597" stroke-width="2"/>
+          <text x="300" y="321" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14.5" font-weight="800" fill="#e84368">
+            ∞ VIGENCIA: SIN FECHA DE VENCIMIENTO ∞
+          </text>
+        </svg>
+      `;
+
+      const img = document.getElementById('coupon-img');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(couponSvg);
+    }
+
+    function abrirCupon() {
+      generarImagenCupon();
+      document.getElementById('coupon-modal').classList.add('open');
+      lanzarConfeti(60);
+    }
+
+    function cerrarCupon() {
+      document.getElementById('coupon-modal').classList.remove('open');
+    }
+
+    function cerrarSiFondo(e) {
+      if (e.target.id === 'coupon-modal') {
+        cerrarCupon();
+      }
+    }
+
+    /* =========================================================
+       LÓGICA DE LA CARTA Y TEXTO ANIMADO
+       ========================================================= */
+    let abierta = false;
+
+    function prepararTextoAnimado() {
+      const parrafos = document.querySelectorAll('#animated-message p');
+      parrafos.forEach((p) => {
+        const palabras = p.textContent.trim().split(/\s+/);
+        p.textContent = '';
+        palabras.forEach((palabra, idx) => {
+          const span = document.createElement('span');
+          span.className = 'fly-word';
+          span.textContent = palabra;
+          p.appendChild(span);
+          if (idx < palabras.length - 1) {
+            p.appendChild(document.createTextNode(' '));
+          }
+        });
+      });
+    }
+
+    function animarTexto(velocidadMs = 85) {
+      const palabras = document.querySelectorAll('#animated-message .fly-word');
+      palabras.forEach((span, i) => {
+        setTimeout(() => {
+          span.classList.add('in');
+        }, i * velocidadMs);
+      });
+    }
+
+    function abrirCarta() {
+      if (abierta) return;
+      abierta = true;
+
+      const envelope = document.getElementById('envelope');
+      const stage = document.getElementById('envelope-stage');
+      const card = document.getElementById('card-content');
+
+      envelope.classList.add('open');
+      setTimeout(() => lanzarConfeti(65), 450);
+
+      setTimeout(() => {
+        stage.classList.add('fade-out');
+      }, 1150);
+
+      setTimeout(() => {
+        stage.style.display = 'none';
+        card.classList.add('visible');
+        setTimeout(() => animarTexto(85), 350);
+      }, 1700);
+    }
+
+    prepararTextoAnimado();
+  </script>
+</body>
+</html>
